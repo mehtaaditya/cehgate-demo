@@ -27,6 +27,22 @@ jobs:
           ref: ${{ github.event.pull_request.base.sha || github.sha }}
           path: trusted-gate
           persist-credentials: false
+      - name: Check private Site service access
+        shell: bash
+        env:
+          SITE_TOKEN: ${{ secrets.CEHGATE_SITES_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import os, urllib.request, urllib.error
+          url = 'https://cehgate-security-aditya.sociablespark8.chatgpt.site/api/runs'
+          for agent in ('Cehgate/0.4', 'Mozilla/5.0'):
+              req = urllib.request.Request(url, data=b'{}', headers={'OAI-Sites-Authorization':'Bearer ' + os.environ['SITE_TOKEN'], 'User-Agent':agent, 'Content-Type':'application/json'})
+              try:
+                  urllib.request.urlopen(req,timeout=12)
+              except urllib.error.HTTPError as err:
+                  body=err.read(16000).decode(errors='replace').lower()
+                  print(err.code,err.headers.get('Content-Type'),err.headers.get('cf-mitigated'),[s for s in ('cloudflare','just a moment','access denied','forbidden','log in','error 1010','error 1020','blocked','challenge','bot') if s in body], 'bytes', len(body))
+          PY
       - uses: ./trusted-gate/action
         with:
           dashboard-url: ${{ vars.CEHGATE_DASHBOARD_URL || 'https://cehgate-security-aditya.sociablespark8.chatgpt.site' }}
