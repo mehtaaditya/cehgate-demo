@@ -9,6 +9,8 @@
 
 The demo deliberately contains existing issues. A main-branch push evaluates all findings. A PR compares its changes with main. The same code can therefore produce a red main scan and a green PR when the PR introduces nothing that blocks.
 
+The private Site verifies a signature on the exact report and inventory sent by the runner. A changed report fails verification. The workflow checks out the gate and policy at a reviewed commit. When changing the gate or policy, update the pinned commit in the workflow after review.
+
 GitHub keeps two encrypted secrets. CEHGATE_SITES_TOKEN lets the runner reach the private Site. CEHGATE_DASHBOARD_TOKEN allows uploading reports for this repository. Code scanning upload is opt-in using the repository variable CEHGATE_UPLOAD_SARIF=true when GitHub Code Security is available. The artifact contains SARIF either way.
 
-To enforce the check at merge time, the main branch must require **Cehgate security check** in its protection settings. A red check by itself reports the decision.
+In this repository, branch protection on main requires **Cehgate security check** and disallows bypassing that requirement.
