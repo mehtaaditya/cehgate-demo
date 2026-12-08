@@ -1,4 +1,7 @@
 """Send the existing payload with bounded retries and verify the dashboard receipt."""
+import base64
+import hashlib
+import hmac
 import json
 import os
 from pathlib import Path
@@ -25,10 +28,15 @@ def main():
         raise ValueError("configured dashboard has no upload token")
     body = subprocess.check_output([sys.executable,"-I",str(Path(__file__).with_name("payload.py")),sys.argv[1]])
     run_id = json.loads(body)["report"]["run_id"]
-    request = Request(base+"/api/runs",data=body,headers={"Authorization":"Bearer "+token,"Content-Type":"application/json"})
+    headers = {"Content-Type": "application/json"}
     sites_token = os.environ.get("SITES_TOKEN")
     if sites_token:
-        request.add_header("OAI-Sites-Authorization", "Bearer " + sites_token)
+        signature = hmac.new(token.encode(), body, hashlib.sha256).hexdigest()
+        body = json.dumps({"payload": base64.b64encode(body).decode(), "signature": signature}).encode()
+        headers["OAI-Sites-Authorization"] = "Bearer " + sites_token
+    else:
+        headers["Authorization"] = "Bearer " + token
+    request = Request(base+"/api/runs",data=body,headers=headers)
     opener = build_opener(NoRedirect)
     for attempt in range(3):
         try:
