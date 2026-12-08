@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: cehgate-static-demo
+spec:
+  containers:
+    - name: demo
+      image: example.invalid/cehgate:demo
+      securityContext:
+        privileged: true

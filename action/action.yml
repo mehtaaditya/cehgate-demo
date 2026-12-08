@@ -1,0 +1,114 @@
+name: Cehgate security gate
+description: Run the security gate on a Linux x64 runner, publish evidence and enforce its verdict.
+inputs:
+  target:
+    description: Directory to scan, relative to the workspace
+    default: '.'
+  image-archive:
+    description: Path to the built service image archive
+    required: true
+  base-image-archive:
+    description: Base revision image archive if outside the repo
+    default: ''
+  base:
+    description: Exact target branch commit for new-findings-only mode
+    default: ''
+  policy:
+    description: Trusted policy path (default uses the action's bundled policy)
+    default: ''
+  waivers:
+    description: Optional trusted, reviewed ledger path
+    default: ''
+  upload-sarif:
+    description: Upload SARIF to GitHub code scanning
+    default: 'true'
+  comment:
+    description: Post a summary on eligible pull requests
+    default: 'true'
+  dashboard-url:
+    description: Optional HTTPS dashboard base URL reachable from the runner
+    default: ''
+  dashboard-token:
+    description: Dashboard intake token from a GitHub secret
+    default: ''
+  sites-token:
+    description: Credential for a private ChatGPT Site
+    default: ''
+outputs:
+  verdict:
+    description: PASS, FAIL or ERROR
+    value: ${{ steps.scan.outputs.verdict }}
+runs:
+  using: composite
+  steps:
+    - name: Install pinned scanners and CLI
+      shell: bash
+      run: bash "$GITHUB_ACTION_PATH/install.sh"
+    - id: scan
+      name: Inspect checkout
+      shell: bash
+      env:
+        IMAGE: ${{ inputs.image-archive }}
+        BASE_IMAGE: ${{ inputs.base-image-archive }}
+        BASE: ${{ inputs.base }}
+        TARGET: ${{ inputs.target }}
+        POLICY: ${{ inputs.policy }}
+        WAIVERS: ${{ inputs.waivers }}
+        BRANCH: ${{ github.base_ref || github.ref_name }}
+      run: |
+        dir=$(mktemp -d "$RUNNER_TEMP/cehgate-report.XXXXXX")
+        echo "dir=$dir" >> "$GITHUB_OUTPUT"
+        args=(scan "$TARGET" --policy "${POLICY:-$GITHUB_ACTION_PATH/../policy.json}" --branch "$BRANCH" --repository "$GITHUB_REPOSITORY" --report "$dir/report.json")
+        args+=(--image-archive "$IMAGE")
+        if [[ -n "$BASE" ]]; then args+=(--base "$BASE"); fi
+        if [[ -n "$BASE_IMAGE" ]]; then args+=(--base-image-archive "$BASE_IMAGE"); fi
+        if [[ -n "$WAIVERS" ]]; then args+=(--waivers "$WAIVERS"); fi
+        rc=0
+        cehgate "${args[@]}" || rc=$?
+        echo "rc=$rc" >> "$GITHUB_OUTPUT"
+        case "$rc" in 0) verdict=PASS;; 1) verdict=FAIL;; *) verdict=ERROR;; esac
+        echo "verdict=$verdict" >> "$GITHUB_OUTPUT"
+        python3 -I "$GITHUB_ACTION_PATH/publish.py" "$dir"
+        cat "$dir/summary.md" >> "$GITHUB_STEP_SUMMARY"
+    - uses: actions/upload-artifact@v4
+      if: always() && steps.scan.outputs.dir != ''
+      with:
+        name: cehgate-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}
+        path: ${{ steps.scan.outputs.dir }}
+    - if: inputs.upload-sarif == 'true' && steps.scan.outputs.verdict != 'ERROR'
+      uses: github/codeql-action/upload-sarif@v4
+      with:
+        sarif_file: ${{ steps.scan.outputs.dir }}/results.sarif
+        category: cehgate
+    - name: Update PR summary
+      if: always() && steps.scan.outputs.dir != '' && inputs.comment == 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
+      uses: actions/github-script@v8
+      env:
+        GATE_COMMENT_SCRIPT: ${{ github.action_path }}/comment.cjs
+        REPORT_DIR: ${{ steps.scan.outputs.dir }}
+      with:
+        script: |
+          const fs = require('node:fs');
+          const update = require(process.env.GATE_COMMENT_SCRIPT);
+          await update(github, context, fs.readFileSync(process.env.REPORT_DIR + '/summary.md', 'utf8'));
+    - name: Send report to dashboard
+      if: always() && inputs.dashboard-url != '' && steps.scan.outputs.dir != '' && github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+      shell: bash
+      env:
+        URL: ${{ inputs.dashboard-url }}
+        SITES_TOKEN: ${{ inputs.sites-token }}
+        TOKEN: ${{ inputs.dashboard-token }}
+        REPORT_DIR: ${{ steps.scan.outputs.dir }}
+      run: |
+        if python3 -I "$GITHUB_ACTION_PATH/deliver.py" "$REPORT_DIR"; then
+          echo "Dashboard delivery succeeded." >> "$GITHUB_STEP_SUMMARY"
+        else
+          echo "Dashboard delivery failed. See the security verdict above." >> "$GITHUB_STEP_SUMMARY"
+          exit 1
+        fi
+    - name: Enforce gate verdict
+      if: always()
+      env:
+        RC: ${{ steps.scan.outputs.rc }}
+      shell: bash
+      run: exit "${RC:-2}"

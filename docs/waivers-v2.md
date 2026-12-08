@@ -1,0 +1,11 @@
+# Occurrence-level waivers
+
+Report schema 2 keeps the v1 file/rule fingerprint for grouping. Each finding has an occurrences array with source line and column, structural occurrence ID, waived flag and blocking flag. Repository name scopes the ledger. A new run UUID makes ingestion idempotent. Repeated scanner rows at the same rule and location count once.
+
+For JS, JSX, MJS and CJS, Tree-sitter finds the enclosing statement and the sequence of named function/class scopes. The CLI hashes the group fingerprint, scope and statement tokens. It omits comments, positions and formatting, and masks the enclosing credential literal for secret rules. Edits to the surrounding expression, renames and file moves can require fresh approval. Unsupported languages, parse errors and findings without a safe anchor have a null occurrence ID and remain ineligible. Identical anchors in the same scope remain ambiguous even if their lines differ.
+
+Run the CLI once, locate the occurrence ID, then add one record to a reviewed ledger. See examples/waivers.json. Required fields are repository, occurrence_id, requester, approver, approved_at, expires_at and reason. Include the tracking ticket in the reason. Policy lists allowed approvers. The requester and approver must differ. Protect the ledger and policy through branch protection and required code-owner review, or supply them from a trusted release. The CLI validates the record and the allowlist. Authentication of the reviewer belongs to the review system. Passing unreviewed JSON directly makes its contents trusted.
+
+Apply the record only if exactly one match exists during the approval interval. At expiry, mark the record expired and re-evaluate the finding. A future approval stays pending. If two matches share an ID, record ambiguity, waive neither and apply normal thresholds. A missing occurrence is unmatched. An incomplete scanner run always produces ERROR. Duplicate or unauthorized records produce ERROR.
+
+Default demo policy: Gitleaks critical, Semgrep critical on feature branches and high on main. The example ledger only covers the MD5 occurrence, is bounded by the dates shown, and has no effect unless explicitly supplied. Every status in a saved report describes that scan. The dashboard recalculates expiry indicators against today's date.

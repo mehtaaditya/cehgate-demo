@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "waivers": [
+    {
+      "repository": "example/sample",
+      "occurrence_id": "779dcbd21dc89ed4f68523d9895fa4791930acd381f711c841cc7d512c2a8f56",
+      "reason": "Demo only: legacy checksum migration, DEMO-1",
+      "requester": "service-owner",
+      "approver": "security-maintainer",
+      "approved_at": "2026-12-01T00:00:00Z",
+      "expires_at": "2027-01-01T00:00:00Z"
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+{"name":"cehgate-sample","version":"0.1.0","private":true,"scripts":{"start":"node src/server.js"},"dependencies":{"lodash":"4.17.20"},"license":"MIT"}

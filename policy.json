@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "defaults": {"semgrep":"high","gitleaks":"critical","osv":"high","trivy-iac":"high","trivy-image":"high"},
+  "branches": {"develop":{"semgrep":"critical"}},
+  "approvers":["security-maintainer"],
+  "require_sbom":true,
+  "new_findings_only":false,
+  "blocked_licenses":["AGPL-3.0-only","GPL-3.0-only"],
+  "unknown_license":"block",
+  "unknown_severity":"high"
+}

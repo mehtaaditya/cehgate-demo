@@ -1,0 +1,14 @@
+const assert = require('node:assert/strict');
+const {scopeOf, latestFirst} = require('../cehgate/views.js');
+const make = (event,number,attempt,verdict) => ({branch:'main',verdict,ci:{event,number,run_id:number*100,attempt,pr:17}});
+const failedPR=make('pull_request',7,1,'FAIL');
+const fixedPR=make('pull_request',8,1,'PASS');
+const oldRetry=make('pull_request',7,2,'FAIL');
+const incomplete=make('pull_request',9,1,'ERROR');
+const main=make('push',4,1,'PASS');
+assert.notEqual(scopeOf(failedPR),scopeOf(main));
+const pr=[failedPR,incomplete,main,oldRetry,fixedPR].filter(r=>scopeOf(r)===scopeOf(failedPR)).sort(latestFirst);
+assert.equal(pr[0],incomplete);
+assert.equal(pr.find(r=>r.verdict!=='ERROR'),fixedPR);
+assert.equal(pr[2],oldRetry);
+console.log('PR isolation, out-of-order delivery, retries and last completed snapshot passed');

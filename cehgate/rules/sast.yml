@@ -1,0 +1,11 @@
+rules:
+  - id: demo.weak-md5
+    languages: [javascript]
+    message: Replace the MD5 digest with SHA-256.
+    severity: ERROR
+    pattern: crypto.createHash("md5")
+  - id: demo.python-weak-md5
+    languages: [python]
+    message: Review MD5 usage and replace security-sensitive digests with SHA-256.
+    severity: ERROR
+    pattern: hashlib.md5(...)

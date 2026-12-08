@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "approvers": ["security-maintainer"],
+  "defaults": {"semgrep": "critical", "gitleaks": "critical"},
+  "branches": {"main": {"semgrep": "high"}}
+}

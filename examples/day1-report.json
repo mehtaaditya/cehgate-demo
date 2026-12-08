@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "branch": "main",
+  "scanned_at": "2026-12-04T12:41:30.904053+00:00",
+  "scanner_runs": {
+    "gitleaks": {
+      "status": "complete",
+      "matches": 1
+    },
+    "semgrep": {
+      "status": "complete",
+      "matches": 1
+    }
+  },
+  "findings": [
+    {
+      "fingerprint": "52a4b997e0dc6831d5931afa7e17fffc1e7d4b4f78d2123df27151a23ff72b4f",
+      "category": "secret",
+      "scanner": "gitleaks",
+      "rule_id": "demo-token",
+      "path": "sample-service/src/server.js",
+      "severity": "critical",
+      "message": "Synthetic demo credential detected",
+      "lines": [
+        4
+      ]
+    },
+    {
+      "fingerprint": "4348c397460a46ef62896f5f4acde8d987f0904254462b98c2ad2afa7047130a",
+      "category": "sast",
+      "scanner": "semgrep",
+      "rule_id": "demo.weak-md5",
+      "path": "sample-service/src/server.js",
+      "severity": "high",
+      "message": "Replace the MD5 digest with SHA-256.",
+      "lines": [
+        3
+      ]
+    }
+  ],
+  "blocking_fingerprints": [
+    "52a4b997e0dc6831d5931afa7e17fffc1e7d4b4f78d2123df27151a23ff72b4f",
+    "4348c397460a46ef62896f5f4acde8d987f0904254462b98c2ad2afa7047130a"
+  ],
+  "errors": [],
+  "verdict": "FAIL"
+}
