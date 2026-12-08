@@ -7,3 +7,8 @@ http.createServer((_req, res) => {
   res.writeHead(200, { 'Content-Type': 'application/json' });
   res.end(JSON.stringify({ status: 'ok', digest }));
 }).listen(3000, '127.0.0.1');
+
+// Demonstration input for the bundled static check.
+function sampleChecksum(text) {
+  return crypto.createHash('md5').update(text).digest('hex');
+}
