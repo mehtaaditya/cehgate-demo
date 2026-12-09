@@ -1,5 +1,6 @@
 services:
   dashboard:
+    image: cehgate-dashboard:0.5.0
     build:
       context: .
       target: dashboard

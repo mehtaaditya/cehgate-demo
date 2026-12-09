@@ -24,7 +24,7 @@ jobs:
       - name: Check out trusted gate implementation
         uses: actions/checkout@v4
         with:
-          ref: 21ec3053f52ce1a2784c0361a33b6cb655452b05 # Reviewed gate code and policy
+          ref: 0a7fb99def63a8bb78245940ea88df10e459ca02 # Reviewed gate code and policy
           path: trusted-gate
           persist-credentials: false
       - uses: ./trusted-gate/action

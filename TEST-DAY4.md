@@ -2,6 +2,10 @@
 
 Extract the ZIP. Open PowerShell in the folder containing compose.yaml. Start Docker Desktop in Linux-container mode. The bundled scanner binaries target linux/amd64. Initial builds and vulnerability lookups require internet access. For the first dashboard test you need only Docker Desktop with Compose.
 
+## Optional prebuilt images
+
+On a successful Day 4 packaging run, open GitHub Actions and download the private artifact cehgate-linux-amd64-images. Extract the artifact ZIP and run docker load -i cehgate-images.tar.gz. The archive contains both images. Skip both build commands below after loading the images. The artifact is retained for three days; the Dockerfile and source ZIP remain usable for later builds.
+
 ## Start and sign in
 
     docker compose build dashboard
