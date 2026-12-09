@@ -15,6 +15,7 @@ from urllib.request import Request, urlopen
 from uuid import uuid4
 
 from cehgate.dashboard import connect, Handler
+from viewer import signed_in
 from cehgate.repo_tokens import issue, revoke
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -34,6 +35,7 @@ class DayThree(unittest.TestCase):
                 worker = threading.Thread(target=server.serve_forever,daemon=True)
                 worker.start()
                 base = f"http://127.0.0.1:{server.server_port}"
+                browser = signed_in(base, dbpath)
                 def send(body, token):
                     req = Request(base+"/api/runs",data=json.dumps(body).encode(),
                                   headers={"Authorization":"Bearer "+token})
@@ -67,10 +69,10 @@ class DayThree(unittest.TestCase):
                     self.assertEqual(send(body,a),401)
                     self.assertEqual(send(body,replacement),200)
                     self.assertEqual(send(other,b),200)
-                    runs=json.load(urlopen(base+"/api/runs"))
+                    runs=json.load(browser.open(base+"/api/runs"))
                     self.assertEqual(len(runs),2)
                     import hashlib
-                    self.assertEqual(hashlib.sha256(urlopen(base+"/sbom/"+r["run_id"]).read()).hexdigest(),r["sbom"]["sha256"])
+                    self.assertEqual(hashlib.sha256(browser.open(base+"/sbom/"+r["run_id"]).read()).hexdigest(),r["sbom"]["sha256"])
                 finally:
                     server.shutdown()
                     worker.join()

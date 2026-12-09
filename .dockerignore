@@ -1,0 +1,9 @@
+*
+!pyproject.toml
+!cehgate/
+!cehgate/**
+!scripts/
+!scripts/install-tools.sh
+!dashboard/
+!dashboard/config.json
+**/__pycache__/

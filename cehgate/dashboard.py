@@ -4,23 +4,27 @@ import base64
 import hashlib
 from datetime import datetime, timezone
 from functools import partial
-import hmac
+import getpass
+import sys
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
 import sqlite3
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 from uuid import UUID
 
 from .waivers import utc
-from . import repo_tokens
+from . import repo_tokens, login
+from .events import emit
 
 
 def connect(path):
     db = sqlite3.connect(path, timeout=15)
     db.execute("CREATE TABLE IF NOT EXISTS runs (id TEXT PRIMARY KEY, at TEXT, report TEXT, sbom TEXT)")
     db.execute("CREATE TABLE IF NOT EXISTS tokens (id TEXT PRIMARY KEY, repo TEXT NOT NULL, digest TEXT UNIQUE NOT NULL, issued TEXT NOT NULL, revoked TEXT)")
+    login.initialize(db)
     return db
 
 
@@ -89,12 +93,19 @@ def store(db, report, sbom=None):
 
 
 class Handler(BaseHTTPRequestHandler):
-    def __init__(self, *args, database, **kwargs):
+    def __init__(self, *args, database, session_seconds=3600, secure_cookie=False, **kwargs):
+        self.session_seconds = session_seconds
+        self.secure_cookie = secure_cookie
         self.database = database
         super().__init__(*args, **kwargs)
 
-    def send(self, status, data, mime="application/json", download=False):
+    def log_request(self, code="-", size="-"):
+        emit("dashboard_request", method=self.command, status=code)
+
+    def send(self, status, data, mime="application/json", download=False, headers=()):
         self.send_response(status)
+        for name, value in headers:
+            self.send_header(name, value)
         self.send_header("Content-Type", mime)
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Cache-Control", "no-store")
@@ -106,6 +117,22 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = urlsplit(self.path).path
+        if path == "/healthz":
+            try:
+                with sqlite3.connect(Path(self.database).resolve().as_uri()+"?mode=rw", uri=True, timeout=2) as db:
+                    db.execute("SELECT id FROM runs LIMIT 1").fetchone()
+            except sqlite3.Error:
+                return self.send(503, b'{"status":"unavailable"}')
+            return self.send(200, b'{"status":"ready"}')
+        if path == "/login":
+            return self.send(200, Path(__file__).with_name("login.html").read_bytes(), "text/html; charset=utf-8")
+        digest = login.cookie_digest(self.headers.get("Cookie", ""))
+        with connect(self.database) as db:
+            active = db.execute("SELECT 1 FROM sessions WHERE digest=? AND expires>?", (digest, time.time())).fetchone()
+        if not active:
+            if path == "/":
+                return self.send(303, b"", headers=[("Location","/login")])
+            return self.send(401, b'{"error":"sign in required"}')
         if path == "/views.js":
             return self.send(200,Path(__file__).with_name("views.js").read_bytes(),"text/javascript; charset=utf-8")
         if path == "/":
@@ -122,6 +149,32 @@ class Handler(BaseHTTPRequestHandler):
         self.send(404,b'{"error":"not found"}')
 
     def do_POST(self):
+        if self.path in ("/login", "/logout"):
+            origin = self.headers.get("Origin")
+            scheme = "https" if self.secure_cookie else "http"
+            if origin and origin != scheme + "://" + self.headers.get("Host",""):
+                return self.send(403, b"{}")
+            flags = "; Path=/; HttpOnly; SameSite=Strict" + ("; Secure" if self.secure_cookie else "")
+            with connect(self.database) as db:
+                if self.path == "/logout":
+                    db.execute("DELETE FROM sessions WHERE digest=?", (login.cookie_digest(self.headers.get("Cookie","")),))
+                    token, age, location = "", 0, "/login"
+                else:
+                    try:
+                        size = int(self.headers.get("Content-Length","0"))
+                        if not 0 < size <= 4096:
+                            raise ValueError
+                        password = parse_qs(self.rfile.read(size).decode(),max_num_fields=1)["password"][0]
+                        if len(password)>256:
+                            raise ValueError
+                    except (ValueError, KeyError, UnicodeError):
+                        return self.send(400,b"{}")
+                    token = login.session(db,password,self.session_seconds)
+                    if not token:
+                        return self.send(401,b'Incorrect password. <a href="/login">Try again</a>',"text/html")
+                    age, location = self.session_seconds, "/"
+            headers = [("Location",location),("Set-Cookie",f"cehgate_session={token}; Max-Age={age}{flags}")]
+            return self.send(303,b"",headers=headers)
         if self.path != "/api/runs":
             return self.send(404,b'{}')
         auth = self.headers.get("Authorization", "")
@@ -149,19 +202,41 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--db",type=Path,default=Path("cehgate.sqlite"))
+    parser.add_argument("--config", type=Path)
+    parser.add_argument("--db",type=Path)
     sub = parser.add_subparsers(dest="command",required=True)
     load = sub.add_parser("import")
     load.add_argument("report",type=Path)
     load.add_argument("--sbom",type=Path)
     serve = sub.add_parser("serve")
-    serve.add_argument("--port",type=int,default=8765)
+    serve.add_argument("--port",type=int)
+    setup = sub.add_parser("set-password")
+    setup.add_argument("--stdin", action="store_true", help="read password from a pipe")
     issue = sub.add_parser("issue-token")
     issue.add_argument("repository")
     revoke = sub.add_parser("revoke-token")
     revoke.add_argument("token_id")
     sub.add_parser("list-tokens")
     args = parser.parse_args()
+    settings = dict(database="cehgate.sqlite", host="127.0.0.1", port=8765, session_seconds=3600, secure_cookie=False)
+    if args.config:
+        data = json.loads(args.config.read_bytes())
+        if not isinstance(data,dict) or data.keys()-settings.keys():
+            parser.error("invalid dashboard config keys")
+        settings.update(data)
+    if (type(settings["session_seconds"]) is not int or not 60 <= settings["session_seconds"] <= 86400
+        or type(settings["port"]) is not int or not 1 <= settings["port"] <= 65535
+        or type(settings["secure_cookie"]) is not bool or not isinstance(settings["host"],str)
+        or not isinstance(settings["database"],str)):
+        parser.error("invalid dashboard settings")
+    args.db = args.db or Path(settings["database"])
+    if args.command == "set-password":
+        password = sys.stdin.readline().rstrip("\r\n") if args.stdin else getpass.getpass("Dashboard password: ")
+        if not args.stdin and password != getpass.getpass("Confirm password: "):
+            parser.error("passwords differ")
+        with connect(args.db) as db:
+            login.set_password(db,password)
+        return
     if args.command in {"issue-token","revoke-token","list-tokens"}:
         with connect(args.db) as db:
             if args.command == "issue-token":
@@ -176,6 +251,10 @@ def main():
         with connect(args.db) as db:
             print(store(db,json.loads(args.report.read_bytes()),args.sbom.read_bytes() if args.sbom else None))
         return
-    with ThreadingHTTPServer(("127.0.0.1",args.port),partial(Handler,database=args.db)) as server:
-        print(f"Dashboard on http://127.0.0.1:{args.port}",flush=True)
+    with connect(args.db) as db:
+        if not db.execute("SELECT 1 FROM login").fetchone():
+            parser.error("run set-password before starting the dashboard")
+    handler = partial(Handler,database=args.db,session_seconds=settings["session_seconds"],secure_cookie=settings["secure_cookie"])
+    with ThreadingHTTPServer((settings["host"],args.port or settings["port"]),handler) as server:
+        emit("dashboard_listening", port=server.server_port)
         server.serve_forever()
