@@ -1,1 +1,12 @@
-{"version":1,"waivers":[]}
+{
+  "version": 1,
+  "waivers": [{
+    "repository": "mehtaaditya/cehgate-demo",
+    "occurrence_id": "00679c85b520a168d99106db25feec91df31208f07f9f58121d97b62e4035066",
+    "requester": "demo-service-maintainer",
+    "approver": "security-maintainer",
+    "reason": "Temporary exception for the MD5 video demo",
+    "approved_at": "17:33:00",
+    "expires_at": "17:37:00"
+  }]
+}
