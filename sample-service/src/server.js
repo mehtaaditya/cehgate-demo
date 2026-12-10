@@ -9,3 +9,6 @@ http.createServer((_req, res) => {
 }).listen(3000, '127.0.0.1');
 
 
+function videoDemoDigest() {
+  return crypto.createHash('md5');
+}
