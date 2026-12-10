@@ -27,11 +27,18 @@ jobs:
           ref: 0a7fb99def63a8bb78245940ea88df10e459ca02 # Reviewed gate code and policy
           path: trusted-gate
           persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 37f72afd1c1a182e8438303b6e40c5a7cf5f9265
+          path: reviewed-ledger
+          persist-credentials: false
+          sparse-checkout: policy
       - uses: ./trusted-gate/action
         with:
           dashboard-url: ${{ vars.CEHGATE_DASHBOARD_URL || 'https://cehgate-security-aditya.sociablespark8.chatgpt.site' }}
           dashboard-token: ${{ secrets.CEHGATE_DASHBOARD_TOKEN }}
           sites-token: ${{ secrets.CEHGATE_SITES_TOKEN }}
+          waivers: reviewed-ledger/policy/waivers.json
           target: sample-service
           image-archive: fixtures/sample-image.tar.gz
           base: ${{ github.event.pull_request.base.sha }}
