@@ -37,12 +37,14 @@ def main():
     else:
         headers["Authorization"] = "Bearer " + token
     request = Request(base+"/api/runs",data=body,headers=headers)
+    print(json.dumps({"event":"delivery_started","run_id":run_id}), file=sys.stderr)
     opener = build_opener(NoRedirect)
     for attempt in range(3):
         try:
             with opener.open(request,timeout=30) as response:
                 if json.load(response).get("run_id") != run_id:
                     raise ValueError("incorrect dashboard receipt")
+            print(json.dumps({"event":"delivery_finished","run_id":run_id,"status":"ok"}), file=sys.stderr)
             return
         except HTTPError as exc:
             if exc.code not in (429,500,502,503,504) or attempt==2:
@@ -57,4 +59,4 @@ if __name__=="__main__":
     try:
         main()
     except (OSError,ValueError,subprocess.SubprocessError) as exc:
-        sys.exit(f"Dashboard delivery failed: {exc}")
+        sys.exit(json.dumps({"event":"delivery_failed","diagnostic":str(exc)}))

@@ -24,7 +24,7 @@ def convert(report):
                 result["suppressions"] = [{"kind": "external", "status": "accepted"}]
             results.append(result)
     return {"version": "2.1.0", "runs": [{
-        "tool": {"driver": {"name": "Cehgate", "version": "0.4.0"}},
+        "tool": {"driver": {"name": "Cehgate", "version": "0.5.0"}},
         "invocations": [{"executionSuccessful": report["verdict"] != "ERROR"}],
         "results": results,
     }]}
@@ -64,6 +64,8 @@ def main():
     lines.append("")
     for tool, run in sorted(report["scanner_runs"].items()):
         lines.append(f'- {tool} · {run["status"]}')
+    for warning in report.get("warnings", []):
+        lines.append("Coverage warning: " + safe(warning))
     if report["verdict"] == "ERROR":
         lines.append('Inspection incomplete. See the report artifact for diagnostics.')
     (directory / "summary.md").write_text("\n".join(lines) + "\n")

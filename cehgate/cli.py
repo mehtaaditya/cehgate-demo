@@ -12,6 +12,8 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
+from .events import emit
 from uuid import uuid4
 
 from . import adapters, inventory, legacy, waivers
@@ -40,8 +42,11 @@ def policy_for(data, branch):
         "unknown_license",
         "unknown_severity",
     }
-    if not isinstance(data, dict) or set(data) != keys or data["version"] != 2:
+    if not isinstance(data, dict) or set(data) - {"optional_scanners"} != keys or data["version"] != 2:
         raise ValueError("invalid v2 policy fields or version")
+    optional = data.get("optional_scanners", [])
+    if not isinstance(optional,list) or any(x not in SCANNERS for x in optional):
+        raise ValueError("optional_scanners must list known security scanner names")
     if set(data["defaults"]) != set(SCANNERS):
         raise ValueError("set thresholds for all five scanners")
     for thresholds in [data["defaults"], *data["branches"].values()]:
@@ -124,7 +129,7 @@ def tool_versions():
     return result
 
 
-def inspect_tree(root, target, image, scope, temp, policy):
+def inspect_tree(root, target, image, scope, temp, policy, run_id=None):
     target = target.resolve()
     target.relative_to(root)
     if not target.is_dir():
@@ -132,6 +137,7 @@ def inspect_tree(root, target, image, scope, temp, policy):
     rows, runs, errors, bom = [], {}, {}, None
     temp.mkdir()
     for scanner in (*SCANNERS, "syft"):
+        started = time.monotonic()
         out = temp / ("sbom.cdx.json" if scanner == "syft" else scanner + ".json")
         try:
             meta = {}
@@ -160,14 +166,24 @@ def inspect_tree(root, target, image, scope, temp, policy):
             runs[scanner] = dict(status="complete", matches=len(batch), **meta)
             rows.extend(batch)
         except FAILURES as exc:
-            runs[scanner] = {"status": "error", "diagnostic": str(exc)}
-            if (
+            if isinstance(exc, (TimeoutError, subprocess.TimeoutExpired)):
+                reason = "timeout"
+            elif isinstance(exc, FileNotFoundError):
+                reason = "missing_file_or_executable"
+            elif isinstance(exc, (json.JSONDecodeError, KeyError, TypeError)):
+                reason = "invalid_output"
+            else:
+                reason = "scanner_failure"
+            runs[scanner] = {"status": "error", "reason": reason, "diagnostic": str(exc) or reason}
+            if scanner not in policy.get("optional_scanners", []) and (
                 scanner != "syft"
                 or policy["require_sbom"]
                 or policy["blocked_licenses"]
                 or policy["unknown_license"] == "block"
             ):
-                errors[scanner] = str(exc)
+                errors[scanner] = runs[scanner]["diagnostic"]
+        emit("scanner_finished", run_id=run_id, scope=temp.name, scanner=scanner, status=runs[scanner]["status"],
+             duration_ms=round((time.monotonic()-started)*1000), reason=runs[scanner].get("reason"))
     unique = {
         (r["fingerprint"], r["occurrence_id"], r["line"], r["column"]): r for r in rows
     }
@@ -233,9 +249,11 @@ def main():
         blocking_fingerprints=[],
         waivers=[],
         errors=[],
+        warnings=[],
         sbom=None,
         base_commit=args.base,
     )
+    emit("scan_started", run_id=uid, branch=args.branch)
     try:
         policy = json.loads(args.policy.read_bytes())
         if isinstance(policy, dict) and policy.get("version") == 1:
@@ -248,9 +266,10 @@ def main():
         with tempfile.TemporaryDirectory() as directory:
             work = Path(directory)
             rows, runs, errors, bom = inspect_tree(
-                root, target, image, args.image_name, work / "head", policy
+                root, target, image, args.image_name, work / "head", policy, uid
             )
             report["scanner_runs"] = runs
+            report["warnings"].extend(f"head: {k} unavailable" for k,v in runs.items() if v["status"]=="error" and k not in errors)
             report["errors"].extend(f"{k}: {v}" for k, v in errors.items())
             if bom:
                 parent = args.report.parent / uid
@@ -285,10 +304,11 @@ def main():
                             other_image,
                             args.image_name,
                             work / "baseline",
-                            policy,
+                            policy, uid,
                         )
                         report["base_scanner_runs"] = base_runs
-                        if not base_errors and base_runs["trivy-image"].get(
+                        report["warnings"].extend(f"base: {k} unavailable" for k,v in base_runs.items() if v["status"]=="error" and k not in base_errors)
+                        if not base_errors and all(r["trivy-image"]["status"]=="complete" for r in (runs,base_runs)) and base_runs["trivy-image"].get(
                             "database"
                         ) != runs["trivy-image"].get("database"):
                             raise ValueError("Trivy DB changed during comparison")
@@ -337,6 +357,9 @@ def main():
             )
     for w in report["waivers"]:
         print(f"waiver {w['occurrence_id']}: {w['status']}")
+    emit("scan_finished", run_id=uid, verdict=verdict, warnings=len(report["warnings"]), errors=len(report["errors"]))
+    for warning in report["warnings"]:
+        print("WARNING: "+warning)
     for e in report["errors"]:
-        print(e, file=sys.stderr)
+        print(e)
     return {"ERROR": 2, "FAIL": 1, "PASS": 0}[verdict]

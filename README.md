@@ -1,4 +1,7 @@
-# Cehgate 0.4.0 · CI and dashboard
+# Cehgate 0.5.0 · packaged security gate
+
+Start with [Day 4 installation and tests](TEST-DAY4.md) for the Docker CLI and password-protected Compose dashboard.
+
 
 One CLI scans source and a built image, evaluates branch policy and emits one verdict. Source checks cover Semgrep, Gitleaks, OSV-Scanner and Trivy misconfiguration rules. Trivy separately scans a Docker image archive. Syft inventories the source directory as CycloneDX JSON. The image archive supplied with this project is for static inspection.
 
@@ -49,6 +52,7 @@ report=.cehgate/report.json
 bom=".cehgate/$(jq -r .sbom.filename "$report")"
 echo "$(jq -r .sbom.sha256 "$report")  $bom" | sha256sum -c -
 cehgate-dashboard import "$report" --sbom "$bom"
+cehgate-dashboard set-password
 cehgate-dashboard serve
 ```
 
