@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "waivers": [
+    {
+      "repository": "mehtaaditya/cehgate-demo",
+      "occurrence_id": "e96421ae649f420bcdcee23ab49d5271ae99e5b5215f20b3e41b5c08a161fee6",
+      "requester": "demo-service-maintainer",
+      "approver": "security-maintainer",
+      "reason": "Day 5 time-boxed acceptance exercise on the owned fixture",
+      "approved_at": "2026-12-10T11:29:51.956554+00:00",
+      "expires_at": "2026-12-10T11:34:51.956554+00:00"
+    }
+  ]
+}
