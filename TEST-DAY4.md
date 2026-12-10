@@ -1,4 +1,4 @@
-# Cehgate 0.5.0 • self-hosted test guide
+# Cehgate 0.6.0 • self-hosted test guide
 
 Extract the ZIP. Open PowerShell in the folder containing compose.yaml. Start Docker Desktop in Linux-container mode. The bundled scanner binaries target linux/amd64. Initial builds and vulnerability lookups require internet access. For the first dashboard test you need only Docker Desktop with Compose.
 
@@ -28,9 +28,9 @@ Readiness: http://localhost:8765/healthz should show ready. This route only chec
 
 ## Run the scanners yourself from PowerShell
 
-    docker build --platform linux/amd64 --target cli -t cehgate-cli:0.5.0 .
+    docker build --platform linux/amd64 --target cli -t cehgate-cli:0.6.0 .
     New-Item -ItemType Directory -Force results | Out-Null
-    docker run --rm --platform linux/amd64 -v "${PWD}:/work:ro" -v "${PWD}/results:/out" cehgate-cli:0.5.0 scan sample-service --repository example/sample --branch main --image-archive fixtures/sample-image.tar.gz --report /out/report.json
+    docker run --rm --platform linux/amd64 -v "${PWD}:/work:ro" -v "${PWD}/results:/out" cehgate-cli:0.6.0 scan sample-service --repository example/sample --branch main --image-archive fixtures/sample-image.tar.gz --report /out/report.json
     $LASTEXITCODE
 
 Expect exit 1 on the deliberately vulnerable sample. Exit 0 means PASS. Exit 2 means incomplete inspection. Exact counts can change with advisory feeds. Open results/report.json and read scanner_runs, warnings, errors and verdict. The sbom.filename field identifies the inventory under results/. This CLI produces the report and SBOM; the Action handles SARIF and PR comments.
@@ -39,7 +39,7 @@ For a new-only scan, use a Git clone with the base commit available. Mount a dis
 
     mkdir -p results
     BASE=$(git rev-parse HEAD)
-    docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/work" cehgate-cli:0.5.0 scan sample-service --repository example/sample --branch main --base "$BASE" --image-archive fixtures/sample-image.tar.gz --report results/report.json
+    docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/work" cehgate-cli:0.6.0 scan sample-service --repository example/sample --branch main --base "$BASE" --image-archive fixtures/sample-image.tar.gz --report results/report.json
 
 ## Test a scanner failure on purpose
 

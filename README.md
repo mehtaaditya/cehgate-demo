@@ -1,71 +1,78 @@
-# Cehgate 0.5.0 · packaged security gate
+# Cehgate v0.6.0
 
-Start with [Day 4 installation and tests](TEST-DAY4.md) for the Docker CLI and password-protected Compose dashboard.
+A security check for Node and Python changes. Cehgate runs Semgrep, Gitleaks, OSV-Scanner, Trivy configuration and image scans, and Syft. One policy decides PASS, FAIL or ERROR. The source inventory is CycloneDX JSON. The private dashboard tracks repository and PR history in SQLite when self-hosted.
 
+## Install from the release
 
-One CLI scans source and a built image, evaluates branch policy and emits one verdict. Source checks cover Semgrep, Gitleaks, OSV-Scanner and Trivy misconfiguration rules. Trivy separately scans a Docker image archive. Syft inventories the source directory as CycloneDX JSON. The image archive supplied with this project is for static inspection.
+Use Linux x86-64 or Docker Desktop in Linux container mode on Windows x64. You need Docker with Compose v2, room for both unpacked images, and internet access for current scanner feeds. No Python or scanner installation is needed on the host for the commands below.
 
-For the two-repository GitHub setup, scoped upload tokens, rotation, and live acceptance demo, follow [Day 3 setup](docs/day3.md). The dashboard keeps PRs, branch pushes, manual runs and local imports in separate views.
+Download the release ZIP and SHA256SUMS together. On Windows use Get-FileHash to compare the ZIP's SHA256 against the sidecar. On Linux use sha256sum -c SHA256SUMS from the same directory. Extract the ZIP and open PowerShell or a terminal in the directory containing compose.yaml.
 
-## Install (Ubuntu or WSL, Linux x86-64)
+    docker load -i images/cehgate-images.tar.gz
+    docker compose run --rm --no-deps dashboard set-password
+    docker compose up -d --wait --no-build
 
-Start in the extracted project directory. Use Python 3.12, git, curl, tar, sha256sum and an internet connection for initial installs, vulnerability data and OSV lookups.
+Enter a password with at least twelve characters at the hidden prompt. Open http://localhost:8765 and sign in. An empty history is normal until the first upload or import. To build both images from source instead, use docker compose build dashboard and docker build --platform linux/amd64 --target cli -t cehgate-cli:0.6.0 .
 
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install . semgrep==1.188.0
-bash scripts/install-tools.sh "$VIRTUAL_ENV/bin"
-cehgate scan --help
-```
+## Configure
 
-The installer checks upstream SHA-256 lists and installs Gitleaks 8.30.1, OSV-Scanner 2.7.1, Trivy 0.77.0 and Syft 1.57.2. All source and image fixtures are included. No Docker daemon or running service is required to run the demo.
+| File or setting | Purpose |
+|---|---|
+| policy.json | Threshold for each scanner, overrides by target branch, approver names, blocked licences, required SBOM and optional scanner failures. Default inspection fails closed. |
+| policy/waivers.json | Empty trusted exception ledger supplied with the release. Each entry needs the repository, occurrence ID, reason, requester, allowed approver, approval time and expiry with timezone. Protect workflow and ledger changes with review. |
+| dashboard/config.json | Listen address, SQLite path, session lifetime and secure-cookie setting. Compose binds the host port to loopback. Put shared installs behind HTTPS, preserve Host, and enable secure cookies. |
+| CEHGATE_DASHBOARD_TOKEN | Per-repository upload credential. Issue via docker compose exec dashboard cehgate-dashboard --config /etc/cehgate/config.json issue-token OWNER/REPO and store the returned secret privately. |
+| CEHGATE_DASHBOARD_URL | HTTPS address the runner can actually reach. Hosted runners cannot upload to your laptop's localhost. |
+| CEHGATE_SITES_TOKEN | Only for an authorized private ChatGPT Sites deployment. Omit for the self-hosted dashboard. |
 
-## Full scan
+## Scan the bundled service
 
-```bash
-cehgate scan sample-service --repository example/sample --branch main \
-  --image-archive fixtures/sample-image.tar.gz --waivers examples/waivers.json
-echo "$?"
-```
+From PowerShell:
 
-The demo returns 1. Open `.cehgate/report.json`. Its `sbom.filename` points to the unique run's original SBOM under the report directory. Look at `scanner_runs`, `findings[].occurrences[]`, `waivers`, and `errors`. Exit 0 = PASS, 1 = policy FAIL, 2 = inspection ERROR. A changing advisory feed can change the finding count. The example waiver expires 2027-01-01 UTC.
+    New-Item -ItemType Directory -Force results | Out-Null
+    docker run --rm -v "${PWD}:/work:ro" -v "${PWD}/results:/out" cehgate-cli:0.6.0 scan sample-service --branch main --repository example/sample --image-archive fixtures/sample-image.tar.gz --report /out/report.json
+    $LASTEXITCODE
 
-For your own service pass its source directory and its own built Docker archive (for example, produced by docker save). Set --image-name to a stable service identifier. Keep report output outside the scan target when possible. Establish a fixed target and image scope for each dashboard repository/branch series.
+Linux equivalent:
 
-## Compare against a real base revision
+    mkdir -p results
+    docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/work:ro" -v "$PWD/results:/out" cehgate-cli:0.6.0 scan sample-service --branch main --repository example/sample --image-archive fixtures/sample-image.tar.gz --report /out/report.json
 
-A Git clone is required for this mode. For an extracted ZIP, first initialize Git and commit the extracted source and image fixture on your own base branch. In a working repository:
+Exit 0 is PASS. Exit 1 is a completed scan with a policy blocker. The deliberately vulnerable sample should give 1. Exit 2 is an incomplete inspection. Read scanner_runs, errors and warnings for the cause. The report's sbom.filename points to the original inventory relative to the report directory.
 
-```bash
-git fetch origin main
-cehgate scan sample-service --repository example/sample --branch main \
-  --image-archive fixtures/sample-image.tar.gz --base "$(git rev-parse origin/main)"
-```
+For a quick dashboard exercise with recorded data, import the supplied report and its exact inventory:
 
---branch chooses thresholds. --base selects new-only comparison. Use the exact PR base SHA in CI. A trusted policy can mandate new-only mode by setting new_findings_only to true. The CLI creates a detached temporary worktree, scans it with the same policy/tools and removes it. An archive stored in Git is located by the same relative path on the base revision. For CI-built archives outside Git, pass --base-image-archive as well; your build workflow must establish image-to-commit provenance. See [policy semantics](docs/day2-policy.md).
+    docker compose run --rm -v "./examples:/examples:ro" dashboard import /examples/day2/report.json --sbom /examples/day2/e42256e7-3aeb-4072-b684-77f6ae8bf7e6/sbom.cdx.json
 
-## Verify the original SBOM and run the dashboard
+For your own scan use the results directory and its report-specific SBOM filename. The Action uploads automatically when a dashboard URL and token are configured. Interactive users can download the inventory from the matching history row. Direct report and download URLs require login.
 
-```bash
-report=.cehgate/report.json
-bom=".cehgate/$(jq -r .sbom.filename "$report")"
-echo "$(jq -r .sbom.sha256 "$report")  $bom" | sha256sum -c -
-cehgate-dashboard import "$report" --sbom "$bom"
-cehgate-dashboard set-password
-cehgate-dashboard serve
-```
+## Install the GitHub Action
 
-Open http://127.0.0.1:8765. To explore before installing scanner binaries, use the same commands with report=examples/day2/report.json and resolve the filename relative to examples/day2. A digest mismatch rejects the import. Downloading that run's SBOM returns the exact bytes the CLI evaluated.
+See .github/workflows/security.yml for the owned demo. In another owned repository copy the workflow into .github/workflows, check out the consumer project with full Git history, and check out the reviewed gate repository into trusted-gate: set repository to the gate's OWNER/REPO and ref to the full reviewed release commit recorded in SOURCE_COMMIT. For a private gate repository the consumer needs read access for that checkout. Use the corresponding reviewed ledger checkout for your consumer; keep it separate from PR-controlled application files. Replace sample-service and the image archive with the actual service and image. When running from a fork of this project, replace the demo dashboard destination and repository-specific secrets. Only supply upload credentials to trusted workflows.
 
-## CI and verification
+For PRs use the exact base commit, a writable Git checkout and corresponding base image. A ZIP has no Git history. A full branch scan can be red even when a PR comparison was green. Select Cehgate security check as a required check in the target branch settings once it has run. Reusable action inputs and the code-scanning prerequisites are in action/README.md. SARIF is always included in the run artifact when the reporting step succeeds.
 
-.github/workflows/security.yml runs the bundled service, evaluates the PR base and uploads SARIF, the report and its SBOM. See [Action setup](action/README.md) and [dashboard intake](dashboard/README.md). Make the job a required merge check in your own repository. GitHub-hosted publishing and comments require a run in that repository.
+## Troubleshoot
 
-```bash
-python -m unittest discover -s tests -v
-```
+| Symptom | Check and correction |
+|---|---|
+| Sample reports FAIL | Open blocking_fingerprints and occurrences in report.json. A planted blocker demonstrates the gate working. |
+| ERROR or missing SBOM | Check scanner_runs and errors, image path, scanner feed access and write permission on results. Restore the dependency and rerun. |
+| Dashboard returns 401 | Human reads require an active browser session. Machine uploads require an active repository token. Reset the password via set-password if necessary. |
+| Upload returns 403 | Check the report repository matches the token scope and whether the destination is the self-hosted service or the private Site. |
+| Dashboard is empty | Confirm import or delivery succeeded and select the correct repository and scan view. A CLI-only scan writes files locally. |
+| Waiver exists but does not apply | Match repo and occurrence ID, trusted ledger revision, UTC time window and approver. Rerun after a waiver changes or expires. |
+| Service is unhealthy | Inspect docker compose logs dashboard and /healthz. Confirm the database volume is mounted and accessible. |
+| Clean-machine reproduction differs in count | Upstream vulnerability feeds change. Compare completion status, scope, policy and specific blocker identities. |
 
-Tests use real scanners and a temporary Git repository. They cover a new call alongside a moved call, licence blocking in new-only mode, SPDX AND/OR, exact SBOM bytes, mismatched downloads, scanner failure and the v2 regression cases. Tests require network access to OSV and an available Trivy database. To rebuild fixtures/sample-image.tar.gz, run npm ci --ignore-scripts in sample-service and then python scripts/sample-image.py at the repo root. The image contains the locked dependency and sample files in a scratch layer. All scans are static.
+## Uninstall
 
-Legacy policy version 1 explicitly selects the previous two-scanner profile. The included policy.json uses policy version 2 and emits report schema 3. The dashboard also accepts earlier schema 2 reports.
+1. Dashboard, retain data: run docker compose down in the install directory. The named volume retains passwords, sessions, repository keys, reports and SBOMs. Restart using docker compose up -d --wait.
+2. Retire this repo's upload credentials before deleting the database. Use docker compose exec dashboard cehgate-dashboard --config /etc/cehgate/config.json list-tokens and then revoke-token TOKEN_ID using the same command prefix.
+3. Complete dashboard removal: back up the database if needed. Only when its data may be erased, run docker compose down -v. This deletes this Compose project's named volume. Optionally remove cehgate-dashboard:0.6.0 and cehgate-cli:0.6.0 using docker image rm once no containers use them. Remove the extracted folder when its local reports are no longer needed.
+4. GitHub Action: while changing the project's merge settings, remove **Cehgate security check** from the matching required status checks. Remove the caller workflow or just its Cehgate job if it also runs other checks. Remove the Cehgate repo secrets and variables used only by this integration. Revoke the matching dashboard upload token. If retiring the demonstration packaging workflows too, remove their callers. Open a disposable PR to verify that the gate is no longer scheduled or awaited. Existing GitHub run artifacts are governed by their retention policy.
+5. The private ChatGPT Site is a separate installation. Removing Compose does not remove data already sent to that Site.
+
+## Verify and review
+
+TEST-DAY4.md contains hands-on checks. docs/day2-policy.md covers decision order. docs/day5-evidence.md records the four actual PR results. The release workflow installs the exact ZIP in a second fresh VM and produces the demo recording. The sample is for static inspection only. This release uses one shared dashboard password and a prebuilt inspection image; isolate viewers per client and build real service images for production workflows.

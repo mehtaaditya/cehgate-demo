@@ -1,0 +1,894 @@
+{
+  "schema_version": 3,
+  "run_id": "a5df6dd0-6846-4c55-8e57-12fb97538664",
+  "repository": "mehtaaditya/cehgate-demo",
+  "branch": "main",
+  "scanned_at": "2026-12-10T11:35:34.070343+00:00",
+  "scanner_runs": {
+    "semgrep": {
+      "status": "complete",
+      "matches": 2
+    },
+    "gitleaks": {
+      "status": "complete",
+      "matches": 1
+    },
+    "osv": {
+      "status": "complete",
+      "matches": 4
+    },
+    "trivy-iac": {
+      "status": "complete",
+      "matches": 18,
+      "trivy": {
+        "Version": "0.77.0"
+      }
+    },
+    "trivy-image": {
+      "status": "complete",
+      "matches": 4,
+      "trivy": {
+        "Version": "0.77.0"
+      },
+      "image_id": "sha256:3b44f494f1cc205bc0d086328b85126d5e7add2846cb0db8d8a6fae7aa4eb903",
+      "repo_digests": [],
+      "database": {
+        "Version": 2,
+        "NextUpdate": "2026-12-11T09:47:28.591109659Z",
+        "UpdatedAt": "2026-12-10T09:47:28.59110995Z",
+        "DownloadedAt": "2026-12-10T11:35:50.689604732Z"
+      }
+    },
+    "syft": {
+      "status": "complete",
+      "matches": 0
+    }
+  },
+  "findings": [
+    {
+      "fingerprint": "52a4b997e0dc6831d5931afa7e17fffc1e7d4b4f78d2123df27151a23ff72b4f",
+      "category": "secret",
+      "scanner": "gitleaks",
+      "rule_id": "demo-token",
+      "severity": "critical",
+      "message": "Synthetic demo credential detected",
+      "path": "sample-service/src/server.js",
+      "occurrences": [
+        {
+          "occurrence_id": "45fd36d518ca361458b23f5a547ed9a3cdbbc2afd35f8e1a6e7b306d8f3b4e02",
+          "line": 4,
+          "column": 21,
+          "waived": false,
+          "blocking": false,
+          "change": "existing",
+          "evidence": {}
+        }
+      ],
+      "lines": [
+        4
+      ]
+    },
+    {
+      "fingerprint": "2d4a0d2b20aba77279e5334104ba369486f4da01d8de987447b9c0747464f2ac",
+      "category": "iac",
+      "scanner": "trivy-iac",
+      "rule_id": "KSV-0014",
+      "severity": "high",
+      "message": "Root file system is not read-only",
+      "path": "sample-service/deployment.yaml",
+      "occurrences": [
+        {
+          "occurrence_id": "47f186fb9a451cd2c9aac3b8df94e5b05ac1d92bef9516bc64d8cf3596b8e2e5",
+          "line": 7,
+          "column": 1,
+          "waived": false,
+          "blocking": false,
+          "change": "existing",
+          "evidence": {
+            "resource": "Container 'demo' of Pod 'cehgate-static-demo' should set 'securityContext.readOnlyRootFilesystem' to true"
+          }
+        }
+      ],
+      "lines": [
+        7
+      ]
+    },
+    {
+      "fingerprint": "cd971342abe3a4e49e0cdb30aa0fff576c0a4a7238b1935d418d5b2c580166f1",
+      "category": "iac",
+      "scanner": "trivy-iac",
+      "rule_id": "KSV-0017",
+      "severity": "high",
+      "message": "Privileged",
+      "path": "sample-service/deployment.yaml",
+      "occurrences": [
+        {
+          "occurrence_id": "6b2dc4265a00a03c73fe5fe2077290ee3ebe8c8de38180b6b19b3d0636b354e1",
+          "line": 7,
+          "column": 1,
+          "waived": false,
+          "blocking": false,
+          "change": "existing",
+          "evidence": {
+            "resource": "Container 'demo' of Pod 'cehgate-static-demo' should set 'securityContext.privileged' to false"
+          }
+        }
+      ],
+      "lines": [
+        7
+      ]
+    },
+    {
+      "fingerprint": "90aa46e768bf541152e6cb8e5da8da4e330c82f6d160fd83619e07ecbc144f62",
+      "category": "iac",
+      "scanner": "trivy-iac",
+      "rule_id": "KSV-0118",
+      "severity": "high",
+      "message": "Default security context configured",
+      "path": "sample-service/deployment.yaml",
+      "occurrences": [
+        {
+          "occurrence_id": "1fcfcef8b773a61b483f4ab0f8255717cd6fd3083fba5a8d010e8ea6f19ac6bb",
+          "line": 5,
+          "column": 1,
+          "waived": false,
+          "blocking": false,
+          "change": "existing",
+          "evidence": {
+            "resource": "pod cehgate-static-demo in default namespace is using the default security context, which allows root privileges"
+          }
+        }
+      ],
+      "lines": [
+        5
+      ]
+    },
+    {
+      "fingerprint": "00b1f8b2015a97be630b77340e5d4b6873a0994b4d8ad24dbe4a807abfa1fab7",
+      "category": "dependency",
+      "scanner": "osv",
+      "rule_id": "CVE-2021-23337",
+      "severity": "high",
+      "message": "lodash 4.17.20: CVE-2021-23337",
+      "path": "sample-service/package-lock.json",
+      "occurrences": [
+        {
+          "occurrence_id": "0745a4ed9a6762aadb419f1e5e7ab264c2670e9e47a5096bc665d93f0e3271ea",
+          "line": 1,
+          "column": 1,
+          "waived": false,
+          "blocking": false,
+          "change": "existing",
+          "evidence": {
+            "package": {
+              "name": "lodash",
+              "version": "4.17.20",
+              "ecosystem": "npm",
+              "purl": "pkg:npm/lodash@4.17.20?source=PUBLIC_REGISTRY"
+            },
+            "aliases": [
+              "CVE-2021-23337",
+              "GHSA-35jh-r3h4-6jhm"
+            ]
+          }
+        }
+      ],
+      "lines": [
+        1
+      ]
+    },
+    {
+      "fingerprint": "30f836fab6144ef067a6a87bad3bf191742fab64392f3e2791855a52503b613c",
+      "category": "dependency",
+      "scanner": "osv",
+      "rule_id": "CVE-2026-4800",
+      "severity": "high",
+      "message": "lodash 4.17.20: CVE-2026-4800",
+      "path": "sample-service/package-lock.json",
+      "occurrences": [
+        {
+          "occurrence_id": "1279beef0aace552f8509d75028d21f611e72307fecfbda92b45a70c22ecd497",
+          "line": 1,
+          "column": 1,
+          "waived": false,
+          "blocking": false,
+          "change": "existing",
+          "evidence": {
+            "package": {
+              "name": "lodash",
+              "version": "4.17.20",
+              "ecosystem": "npm",
+              "purl": "pkg:npm/lodash@4.17.20?source=PUBLIC_REGISTRY"
+            },
+            "aliases": [
+              "CVE-2026-4800",
+              "GHSA-r5fr-rjxr-66jc"
+            ]
+          }
+        }
+      ],
+      "lines": [
+        1
+      ]
+    },
+    {
+      "fingerprint": "4348c397460a46ef62896f5f4acde8d987f0904254462b98c2ad2afa7047130a",
+      "category": "sast",
+      "scanner": "semgrep",
+      "rule_id": "demo.weak-md5",
+      "severity": "high",
+      "message": "Replace the MD5 digest with SHA-256.",
+      "path": "sample-service/src/server.js",
+      "occurrences": [
+        {
+          "occurrence_id": "779dcbd21dc89ed4f68523d9895fa4791930acd381f711c841cc7d512c2a8f56",
+          "line": 3,
+          "column": 16,
+          "waived": false,
+          "blocking": false,
+          "change": "existing",
+          "evidence": {}
+        },
+        {
+          "occurrence_id": "e96421ae649f420bcdcee23ab49d5271ae99e5b5215f20b3e41b5c08a161fee6",
+          "line": 13,
+          "column": 10,
+          "waived": false,
+          "blocking": true,
+          "change": "new",
+          "evidence": {}
+        }
+      ],
+      "lines": [
+        3,
+        13
+      ]
+    },
+    {
+      "fingerprint": "556818e3517ecfd054407ab520acb37275f8d99a09a0326acda96e537061fd79",
+      "category": "container",
+      "scanner": "trivy-image",
+      "rule_id": "CVE-2021-23337",
+      "severity": "high",
+      "message": "lodash 4.17.20: CVE-2021-23337",
+      "path": "service-image",
+      "occurrences": [
+        {
+          "occurrence_id": "3eb70a0e2591788e39b8ca7da85edf461a5447714639d0446785f0519bdca00a",
+          "line": 1,
+          "column": 1,
+          "waived": false,
+          "blocking": false,
+          "change": "existing",
+          "evidence": {
+            "PkgName": "lodash",
+            "InstalledVersion": "4.17.20",
+            "PkgPath": "app/node_modules/lodash/package.json",
+            "FixedVersion": "4.17.21"
+          }
+        }
+      ],
+      "lines": [
+        1
+      ]
+    },
+    {
+      "fingerprint": "9454584731669b6df7cd65599d1d866bdfd7c1dd6312e83e7fa62d5060ad04a5",
+      "category": "container",
+      "scanner": "trivy-image",
+      "rule_id": "CVE-2026-4800",
+      "severity": "high",
+      "message": "lodash 4.17.20: CVE-2026-4800",
+      "path": "service-image",
+      "occurrences": [
+        {
+          "occurrence_id": "914a85597bece75f1c55daca1e640e4fda78285d8f246dc9903a0573165d952c",
+          "line": 1,
+          "column": 1,
+          "waived": false,
+          "blocking": false,
+          "change": "existing",
+          "evidence": {
+            "PkgName": "lodash",
+            "InstalledVersion": "4.17.20",
+            "PkgPath": "app/node_modules/lodash/package.json",
+            "FixedVersion": "4.18.0"
+          }
+        }
+      ],
+      "lines": [
+        1
+      ]
+    },
+    {
+      "fingerprint": "c7c836d81e75024c94723de589840f38d504e8ed2f432e0c823717894fa8d60b",
+      "category": "iac",
+      "scanner": "trivy-iac",
+      "rule_id": "KSV-0001",
+      "severity": "medium",
+      "message": "Can elevate its own privileges",
+      "path": "sample-service/deployment.yaml",
+      "occurrences": [
+        {
+          "occurrence_id": "c23a49a09b96355b0b4c3a18479b3eda66d12193858b7f6c8fb16fe2dfce302e",
+          "line": 7,
+          "column": 1,
+          "waived": false,
+          "blocking": false,
+          "change": "existing",
+          "evidence": {
+            "resource": "Container 'demo' of Pod 'cehgate-static-demo' should set 'securityContext.allowPrivilegeEscalation' to false"
+          }
+        }
+      ],
+      "lines": [
+        7
+      ]
+    },
+    {
+      "fingerprint": "a63ed4ab9b5f9208bade8c7abe413e224939b32e711e8082a84fdf564c930ec7",
+      "category": "iac",
+      "scanner": "trivy-iac",
+      "rule_id": "KSV-0012",
+      "severity": "medium",
+      "message": "Runs as root user",
+      "path": "sample-service/deployment.yaml",
+      "occurrences": [
+        {
+          "occurrence_id": "43d43aa72fa124be3be3c922f95c3850faf61929b74d76246e2c9d8fc16c5a3f",
+          "line": 7,
+          "column": 1,
+          "waived": false,
+          "blocking": false,
+          "change": "existing",
+          "evidence": {
+            "resource": "Container 'demo' of Pod 'cehgate-static-demo' should set 'securityContext.runAsNonRoot' to true"
+          }
+        }
+      ],
+      "lines": [
+        7
+      ]
+    },
+    {
+      "fingerprint": "6d93ebed245b7048ab9a6103669cd11679173cc2948fdfe1473629b9b146b404",
+      "category": "iac",
+      "scanner": "trivy-iac",
+      "rule_id": "KSV-0104",
+      "severity": "medium",
+      "message": "Seccomp policies disabled",
+      "path": "sample-service/deployment.yaml",
+      "occurrences": [
+        {
+          "occurrence_id": "1a1a899336a8ac3e6e9803cdc1527b8aaf41655533c77847cd5bcaba110da2a4",
+          "line": 7,
+          "column": 1,
+          "waived": false,
+          "blocking": false,
+          "change": "existing",
+          "evidence": {
+            "resource": "container \"demo\" of pod \"cehgate-static-demo\" in \"default\" namespace should specify a seccomp profile"
+          }
+        }
+      ],
+      "lines": [
+        7
+      ]
+    },
+    {
+      "fingerprint": "4e1261c290785d86ff28ca54e93cfc402fdbfac9e37fd4300e18b55484034433",
+      "category": "iac",
+      "scanner": "trivy-iac",
+      "rule_id": "KSV-0125",
+      "severity": "medium",
+      "message": "Restrict container images to trusted registries",
+      "path": "sample-service/deployment.yaml",
+      "occurrences": [
+        {
+          "occurrence_id": "7c9f4f602ebd79cbd7b676c42732928e0980fe1d645183ab33208b2c9770e7ad",
+          "line": 7,
+          "column": 1,
+          "waived": false,
+          "blocking": false,
+          "change": "existing",
+          "evidence": {
+            "resource": "Container demo in pod cehgate-static-demo (namespace: default) uses an image from an untrusted registry."
+          }
+        }
+      ],
+      "lines": [
+        7
+      ]
+    },
+    {
+      "fingerprint": "b0dc32fcf6aeae3e8ca4f90d15db521e445adaeed26c45be5e387b8206650a56",
+      "category": "dependency",
+      "scanner": "osv",
+      "rule_id": "CVE-2020-28500",
+      "severity": "medium",
+      "message": "lodash 4.17.20: CVE-2020-28500",
+      "path": "sample-service/package-lock.json",
+      "occurrences": [
+        {
+          "occurrence_id": "b24b3b37c464cef844ecb89cc14fac07b0246f325acc69a3d786a701bba06bd1",
+          "line": 1,
+          "column": 1,
+          "waived": false,
+          "blocking": false,
+          "change": "existing",
+          "evidence": {
+            "package": {
+              "name": "lodash",
+              "version": "4.17.20",
+              "ecosystem": "npm",
+              "purl": "pkg:npm/lodash@4.17.20?source=PUBLIC_REGISTRY"
+            },
+            "aliases": [
+              "CVE-2020-28500",
+              "GHSA-29mw-wpgm-hmr9"
+            ]
+          }
+        }
+      ],
+      "lines": [
+        1
+      ]
+    },
+    {
+      "fingerprint": "aad9c04cf7b4041d7a8d09cdd05e2f2e84c729965d90cc2bc0e7bea8c575f60d",
+      "category": "dependency",
+      "scanner": "osv",
+      "rule_id": "CVE-2025-13465",
+      "severity": "medium",
+      "message": "lodash 4.17.20: CVE-2025-13465",
+      "path": "sample-service/package-lock.json",
+      "occurrences": [
+        {
+          "occurrence_id": "4585735af229f78eda705c3f0c026539a1be8cf0c6ad4578d211b4aa9006de72",
+          "line": 1,
+          "column": 1,
+          "waived": false,
+          "blocking": false,
+          "change": "existing",
+          "evidence": {
+            "package": {
+              "name": "lodash",
+              "version": "4.17.20",
+              "ecosystem": "npm",
+              "purl": "pkg:npm/lodash@4.17.20?source=PUBLIC_REGISTRY"
+            },
+            "aliases": [
+              "CVE-2025-13465",
+              "GHSA-xxjr-mmjv-4gpg"
+            ]
+          }
+        }
+      ],
+      "lines": [
+        1
+      ]
+    },
+    {
+      "fingerprint": "3a2067738dfce26e736326c5893c5926ef2735dd7e5a2184360a4e7e54b9517a",
+      "category": "container",
+      "scanner": "trivy-image",
+      "rule_id": "CVE-2020-28500",
+      "severity": "medium",
+      "message": "lodash 4.17.20: CVE-2020-28500",
+      "path": "service-image",
+      "occurrences": [
+        {
+          "occurrence_id": "8a86493af908e14c601c92c9cd249206a6559fac26d06f90cd49bae284d36b95",
+          "line": 1,
+          "column": 1,
+          "waived": false,
+          "blocking": false,
+          "change": "existing",
+          "evidence": {
+            "PkgName": "lodash",
+            "InstalledVersion": "4.17.20",
+            "PkgPath": "app/node_modules/lodash/package.json",
+            "FixedVersion": "4.17.21"
+          }
+        }
+      ],
+      "lines": [
+        1
+      ]
+    },
+    {
+      "fingerprint": "4d9bccc14e0f4aa9932b4f8f77da1052b454f32b3120bafe19d67782add5e9d3",
+      "category": "container",
+      "scanner": "trivy-image",
+      "rule_id": "CVE-2025-13465",
+      "severity": "medium",
+      "message": "lodash 4.17.20: CVE-2025-13465",
+      "path": "service-image",
+      "occurrences": [
+        {
+          "occurrence_id": "c22c33b2e730da64684b2e6003e8ce466e4b854e65db473cc9b3fd3d8c6c9f4c",
+          "line": 1,
+          "column": 1,
+          "waived": false,
+          "blocking": false,
+          "change": "existing",
+          "evidence": {
+            "PkgName": "lodash",
+            "InstalledVersion": "4.17.20",
+            "PkgPath": "app/node_modules/lodash/package.json",
+            "FixedVersion": "4.17.23"
+          }
+        }
+      ],
+      "lines": [
+        1
+      ]
+    },
+    {
+      "fingerprint": "97572945b89358ef4f08c62c16baa6742c3c6497faac195163ee55f11fafde4e",
+      "category": "iac",
+      "scanner": "trivy-iac",
+      "rule_id": "KSV-0003",
+      "severity": "low",
+      "message": "Default capabilities: some containers do not drop all",
+      "path": "sample-service/deployment.yaml",
+      "occurrences": [
+        {
+          "occurrence_id": "205e2265ee95f7b42c309895e245f9d44e9947ea82370e5f4422be0777fd33ce",
+          "line": 7,
+          "column": 1,
+          "waived": false,
+          "blocking": false,
+          "change": "existing",
+          "evidence": {
+            "resource": "Container 'demo' of Pod 'cehgate-static-demo' should add 'ALL' to 'securityContext.capabilities.drop'"
+          }
+        }
+      ],
+      "lines": [
+        7
+      ]
+    },
+    {
+      "fingerprint": "3ca9b9ce31bf2f3211a4a3e4f5fe92f2b6f12865080db7f9b89db53999fd3ca6",
+      "category": "iac",
+      "scanner": "trivy-iac",
+      "rule_id": "KSV-0004",
+      "severity": "low",
+      "message": "Default capabilities: some containers do not drop any",
+      "path": "sample-service/deployment.yaml",
+      "occurrences": [
+        {
+          "occurrence_id": "fa66157bd7c1f8dd78c9288634b67e26ac1ababbffac0b6c19054a5a93f67d7b",
+          "line": 7,
+          "column": 1,
+          "waived": false,
+          "blocking": false,
+          "change": "existing",
+          "evidence": {
+            "resource": "Container 'demo' of 'pod' 'cehgate-static-demo' in 'default' namespace should set securityContext.capabilities.drop"
+          }
+        }
+      ],
+      "lines": [
+        7
+      ]
+    },
+    {
+      "fingerprint": "0ac595d96656563bb9ee0714f260e69e4e570930f2c4469d75569b25fa7763f2",
+      "category": "iac",
+      "scanner": "trivy-iac",
+      "rule_id": "KSV-0011",
+      "severity": "low",
+      "message": "CPU not limited",
+      "path": "sample-service/deployment.yaml",
+      "occurrences": [
+        {
+          "occurrence_id": "73303aca361d3a071176d7ce383806ae2728df32e45aede489d1825b0322994f",
+          "line": 7,
+          "column": 1,
+          "waived": false,
+          "blocking": false,
+          "change": "existing",
+          "evidence": {
+            "resource": "Container 'demo' of Pod 'cehgate-static-demo' should set 'resources.limits.cpu'"
+          }
+        }
+      ],
+      "lines": [
+        7
+      ]
+    },
+    {
+      "fingerprint": "32e001d60960137cac34452f8e5f704e5966ad6d0c19365fb264a0f836d05158",
+      "category": "iac",
+      "scanner": "trivy-iac",
+      "rule_id": "KSV-0015",
+      "severity": "low",
+      "message": "CPU requests not specified",
+      "path": "sample-service/deployment.yaml",
+      "occurrences": [
+        {
+          "occurrence_id": "aaf4cedfe8c70fbba3f2730a93a189d9133816390df643d5423be33e70db77d2",
+          "line": 7,
+          "column": 1,
+          "waived": false,
+          "blocking": false,
+          "change": "existing",
+          "evidence": {
+            "resource": "Container 'demo' of Pod 'cehgate-static-demo' should set 'resources.requests.cpu'"
+          }
+        }
+      ],
+      "lines": [
+        7
+      ]
+    },
+    {
+      "fingerprint": "0177f7f2d5d18ec5373e31d70f5830ef41d86a7c1eeaa8263cfa1ae5ab298d57",
+      "category": "iac",
+      "scanner": "trivy-iac",
+      "rule_id": "KSV-0016",
+      "severity": "low",
+      "message": "Memory requests not specified",
+      "path": "sample-service/deployment.yaml",
+      "occurrences": [
+        {
+          "occurrence_id": "807ede9e88537796cd5438c0ef8065c21477cce316223ab001f698c9790a8fdf",
+          "line": 7,
+          "column": 1,
+          "waived": false,
+          "blocking": false,
+          "change": "existing",
+          "evidence": {
+            "resource": "Container 'demo' of Pod 'cehgate-static-demo' should set 'resources.requests.memory'"
+          }
+        }
+      ],
+      "lines": [
+        7
+      ]
+    },
+    {
+      "fingerprint": "d043680b9c08b6e2d32d06db3faa400b8bf122cd98c0aca83d9de1cf76094abe",
+      "category": "iac",
+      "scanner": "trivy-iac",
+      "rule_id": "KSV-0018",
+      "severity": "low",
+      "message": "Memory not limited",
+      "path": "sample-service/deployment.yaml",
+      "occurrences": [
+        {
+          "occurrence_id": "f88f1593a070f03180ea6255c17c39ac1c238268874d053c5e53c518fe3ffc80",
+          "line": 7,
+          "column": 1,
+          "waived": false,
+          "blocking": false,
+          "change": "existing",
+          "evidence": {
+            "resource": "Container 'demo' of Pod 'cehgate-static-demo' should set 'resources.limits.memory'"
+          }
+        }
+      ],
+      "lines": [
+        7
+      ]
+    },
+    {
+      "fingerprint": "8e570da67a2827c2439160897c5445753a59b17bf942063a256e72362c9d2fa5",
+      "category": "iac",
+      "scanner": "trivy-iac",
+      "rule_id": "KSV-0020",
+      "severity": "low",
+      "message": "Runs with UID <= 10000",
+      "path": "sample-service/deployment.yaml",
+      "occurrences": [
+        {
+          "occurrence_id": "7482fc7db0d9d7b9d18374703f7c67287e110040983917c69bf00d7d83e1a76d",
+          "line": 7,
+          "column": 1,
+          "waived": false,
+          "blocking": false,
+          "change": "existing",
+          "evidence": {
+            "resource": "Container 'demo' of Pod 'cehgate-static-demo' should set 'securityContext.runAsUser' > 10000"
+          }
+        }
+      ],
+      "lines": [
+        7
+      ]
+    },
+    {
+      "fingerprint": "715b5e07d73b4ac0fbc5b94f6b42557e41f6d39a45dc1564262952b874a503e8",
+      "category": "iac",
+      "scanner": "trivy-iac",
+      "rule_id": "KSV-0021",
+      "severity": "low",
+      "message": "Runs with GID <= 10000",
+      "path": "sample-service/deployment.yaml",
+      "occurrences": [
+        {
+          "occurrence_id": "5f85bf12d064e56f9f151535c979d049ea7bcd3bd50219ae9794a75df6267073",
+          "line": 7,
+          "column": 1,
+          "waived": false,
+          "blocking": false,
+          "change": "existing",
+          "evidence": {
+            "resource": "Container 'demo' of Pod 'cehgate-static-demo' should set 'securityContext.runAsGroup' > 10000"
+          }
+        }
+      ],
+      "lines": [
+        7
+      ]
+    },
+    {
+      "fingerprint": "b57619cf3d9424d59bbcb57006b8bf6e212c0d302f211ecdeea86f173de339c0",
+      "category": "iac",
+      "scanner": "trivy-iac",
+      "rule_id": "KSV-0030",
+      "severity": "low",
+      "message": "Runtime/Default Seccomp profile not set",
+      "path": "sample-service/deployment.yaml",
+      "occurrences": [
+        {
+          "occurrence_id": "de6253a5ec3fc8ff09f06cf5c9a2f94106cb735536f84b975f357bb60145e3dc",
+          "line": 7,
+          "column": 1,
+          "waived": false,
+          "blocking": false,
+          "change": "existing",
+          "evidence": {
+            "resource": "Either Pod or Container should set 'securityContext.seccompProfile.type' to 'RuntimeDefault'"
+          }
+        }
+      ],
+      "lines": [
+        7
+      ]
+    },
+    {
+      "fingerprint": "8466a00e31f74c8f35ddc46dabd896a9c7611a986d6e63b7b876a3ba3b619223",
+      "category": "iac",
+      "scanner": "trivy-iac",
+      "rule_id": "KSV-0106",
+      "severity": "low",
+      "message": "Container capabilities must only include NET_BIND_SERVICE",
+      "path": "sample-service/deployment.yaml",
+      "occurrences": [
+        {
+          "occurrence_id": "bb23b6476f4526954179c715c829cacea28fecb8c9df7997c08e3c92e0255da7",
+          "line": 7,
+          "column": 1,
+          "waived": false,
+          "blocking": false,
+          "change": "existing",
+          "evidence": {
+            "resource": "container should drop all"
+          }
+        }
+      ],
+      "lines": [
+        7
+      ]
+    },
+    {
+      "fingerprint": "1c35d88d3eb29da6d1d8bff8b9d9028d5a412ce6ed34928c1bfa15984593ceb3",
+      "category": "iac",
+      "scanner": "trivy-iac",
+      "rule_id": "KSV-0110",
+      "severity": "low",
+      "message": "Workloads in the default namespace",
+      "path": "sample-service/deployment.yaml",
+      "occurrences": [
+        {
+          "occurrence_id": "9ce359d6972f9cddd1e0ca13f49ccceebf9173ccaf9408a32a4ad6607364f2f9",
+          "line": 3,
+          "column": 1,
+          "waived": false,
+          "blocking": false,
+          "change": "existing",
+          "evidence": {
+            "resource": "pod cehgate-static-demo in default namespace should set metadata.namespace to a non-default namespace"
+          }
+        }
+      ],
+      "lines": [
+        3
+      ]
+    }
+  ],
+  "blocking_fingerprints": [
+    "4348c397460a46ef62896f5f4acde8d987f0904254462b98c2ad2afa7047130a"
+  ],
+  "waivers": [
+    {
+      "repository": "mehtaaditya/cehgate-demo",
+      "occurrence_id": "e96421ae649f420bcdcee23ab49d5271ae99e5b5215f20b3e41b5c08a161fee6",
+      "requester": "demo-service-maintainer",
+      "approver": "security-maintainer",
+      "reason": "Day 5 time-boxed acceptance exercise on the owned fixture",
+      "approved_at": "2026-12-10T11:29:51.956554+00:00",
+      "expires_at": "2026-12-10T11:34:51.956554+00:00",
+      "status": "expired"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "sbom": {
+    "format": "CycloneDX",
+    "spec_version": "1.7",
+    "sha256": "aae4505eddca819b914bcd6d83d19e5b98667d2b5e1341d8f520dc96a0121f1f",
+    "target": {
+      "type": "directory",
+      "path": "sample-service",
+      "checkout_commit": "4bf6ae17af9bfa0e41acd43a1e4e49fe4ef3ed0d",
+      "dirty": false
+    },
+    "filename": "a5df6dd0-6846-4c55-8e57-12fb97538664/sbom.cdx.json"
+  },
+  "base_commit": "a7820e5f83c0d3032e24edfc0882b40bfd848a51",
+  "tool_versions": {
+    "gitleaks": "8.30.1",
+    "osv-scanner": "osv-scanner version: 2.7.1",
+    "trivy": "Version: 0.77.0",
+    "syft": "1.57.2",
+    "semgrep": "1.188.0"
+  },
+  "checkout_commit": "4bf6ae17af9bfa0e41acd43a1e4e49fe4ef3ed0d",
+  "target_dirty": false,
+  "base_scanner_runs": {
+    "semgrep": {
+      "status": "complete",
+      "matches": 1
+    },
+    "gitleaks": {
+      "status": "complete",
+      "matches": 1
+    },
+    "osv": {
+      "status": "complete",
+      "matches": 4
+    },
+    "trivy-iac": {
+      "status": "complete",
+      "matches": 18,
+      "trivy": {
+        "Version": "0.77.0"
+      }
+    },
+    "trivy-image": {
+      "status": "complete",
+      "matches": 4,
+      "trivy": {
+        "Version": "0.77.0"
+      },
+      "image_id": "sha256:3b44f494f1cc205bc0d086328b85126d5e7add2846cb0db8d8a6fae7aa4eb903",
+      "repo_digests": [],
+      "database": {
+        "Version": 2,
+        "NextUpdate": "2026-12-11T09:47:28.591109659Z",
+        "UpdatedAt": "2026-12-10T09:47:28.59110995Z",
+        "DownloadedAt": "2026-12-10T11:35:50.689604732Z"
+      }
+    },
+    "syft": {
+      "status": "complete",
+      "matches": 0
+    }
+  },
+  "verdict": "FAIL",
+  "ci": {
+    "event": "pull_request",
+    "run_id": 48536091278,
+    "number": 10,
+    "attempt": 2,
+    "pr": 3,
+    "source_branch": "demo/day5-waiver",
+    "commit": "4bf6ae17af9bfa0e41acd43a1e4e49fe4ef3ed0d",
+    "head_sha": "fd63c631fe6b3d048211798677822568a0dcd4f4",
+    "base_sha": "a7820e5f83c0d3032e24edfc0882b40bfd848a51"
+  }
+}
