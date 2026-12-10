@@ -17,7 +17,7 @@ jobs:
       - name: Build and verify both packages
         run: bash scripts/verify-day4.sh
       - name: Save verified Linux images
-        run: docker save cehgate-cli:0.5.0 cehgate-dashboard:0.5.0 | gzip -1 > cehgate-images.tar.gz
+        run: docker save cehgate-cli:0.6.0 cehgate-dashboard:0.6.0 | gzip -1 > cehgate-images.tar.gz
         shell: bash
       - uses: actions/upload-artifact@v4
         with:

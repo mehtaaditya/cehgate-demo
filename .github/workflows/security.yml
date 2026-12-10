@@ -29,9 +29,10 @@ jobs:
           persist-credentials: false
       - uses: ./trusted-gate/action
         with:
-          dashboard-url: ${{ vars.CEHGATE_DASHBOARD_URL || 'https://cehgate-security-aditya.sociablespark8.chatgpt.site' }}
+          dashboard-url: ${{ vars.CEHGATE_DASHBOARD_URL || (github.repository == 'mehtaaditya/cehgate-demo' && 'https://cehgate-security-aditya.sociablespark8.chatgpt.site') || '' }}
           dashboard-token: ${{ secrets.CEHGATE_DASHBOARD_TOKEN }}
           sites-token: ${{ secrets.CEHGATE_SITES_TOKEN }}
+          waivers: trusted-gate/policy/waivers.json
           target: sample-service
           image-archive: fixtures/sample-image.tar.gz
           base: ${{ github.event.pull_request.base.sha }}

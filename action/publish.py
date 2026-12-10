@@ -24,7 +24,7 @@ def convert(report):
                 result["suppressions"] = [{"kind": "external", "status": "accepted"}]
             results.append(result)
     return {"version": "2.1.0", "runs": [{
-        "tool": {"driver": {"name": "Cehgate", "version": "0.5.0"}},
+        "tool": {"driver": {"name": "Cehgate", "version": "0.6.0"}},
         "invocations": [{"executionSuccessful": report["verdict"] != "ERROR"}],
         "results": results,
     }]}
