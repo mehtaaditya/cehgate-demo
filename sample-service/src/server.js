@@ -8,6 +8,4 @@ http.createServer((_req, res) => {
   res.end(JSON.stringify({ status: 'ok', digest }));
 }).listen(3000, '127.0.0.1');
 
-function videoDemoDigest() {
-  return crypto.createHash('md5');
-}
+
